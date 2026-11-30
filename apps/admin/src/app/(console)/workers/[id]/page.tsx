@@ -10,10 +10,10 @@ import {
 } from '@trustedhands/ui/format';
 import type { WorkerDetail } from '@trustedhands/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileText, Pencil } from 'lucide-react';
+import { Eye, EyeOff, FileText, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ErrorNote, PageHeader, Panel, PanelTitle, Table, Td, Th } from '@/components/page';
 import { api, unwrap } from '@/lib/api';
 import { useAuthedFile } from '@/lib/files';
@@ -92,8 +92,10 @@ export default function WorkerPage() {
             <PanelTitle>ID documents</PanelTitle>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-3.5">
               <DocPreview worker={w} kind="PHOTO" label="Photo" />
-              <DocPreview worker={w} kind="ID_FRONT" label="ID front" />
-              {w.idType !== 'PASSPORT' && <DocPreview worker={w} kind="ID_BACK" label="ID back" />}
+              <DocPreview worker={w} kind="ID_FRONT" label="ID front" sensitive />
+              {w.idType !== 'PASSPORT' && (
+                <DocPreview worker={w} kind="ID_BACK" label="ID back" sensitive />
+              )}
             </div>
           </Panel>
 
@@ -116,8 +118,14 @@ export default function WorkerPage() {
                 />
                 <Row
                   label="ID"
-                  value={
-                    w.idNumber ? `${ID_TYPES[w.idType ?? 'NATIONAL_ID']} · ${w.idNumber}` : null
+                  value={w.idNumber}
+                  display={
+                    w.idNumber && (
+                      <>
+                        {ID_TYPES[w.idType ?? 'NATIONAL_ID']} ·{' '}
+                        <MaskedId value={w.idNumber} label="ID number" />
+                      </>
+                    )
                   }
                 />
                 <Row
@@ -152,7 +160,12 @@ export default function WorkerPage() {
                   ['Relationship', w.nextOfKinRelation],
                   ['Phone', w.nextOfKinPhone],
                   ['Address', w.nextOfKinAddress],
-                  ['ID number', w.nextOfKinIdNumber],
+                  [
+                    'ID number',
+                    w.nextOfKinIdNumber && (
+                      <MaskedId value={w.nextOfKinIdNumber} label="Next of kin ID number" />
+                    ),
+                  ],
                 ]}
               />
             </Panel>
@@ -193,18 +206,27 @@ export default function WorkerPage() {
   );
 }
 
-function Row({ label, value }: { label: string; value: string | null | undefined }) {
+function Row({
+  label,
+  value,
+  display,
+}: {
+  label: string;
+  value: string | null | undefined;
+  /** Shown in place of `value`, e.g. a masked version of it */
+  display?: ReactNode;
+}) {
   return (
     <tr>
       <Td className="w-[38%] text-muted">{label}</Td>
       <Td className={cx('font-semibold', !value && 'font-normal text-danger')}>
-        {value || 'Missing'}
+        {value ? (display ?? value) : 'Missing'}
       </Td>
     </tr>
   );
 }
 
-function Facts({ rows }: { rows: Array<[string, string | null | undefined]> }) {
+function Facts({ rows }: { rows: Array<[string, ReactNode]> }) {
   return (
     <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
       {rows.map(([k, v]) => (
@@ -217,15 +239,44 @@ function Facts({ rows }: { rows: Array<[string, string | null | undefined]> }) {
   );
 }
 
+/** Keeps the last four characters: "1199780012345678" → "•••• •••• 5678". */
+function maskId(value: string): string {
+  const v = value.replace(/\s/g, '');
+  return v.length <= 4 ? '••••' : `•••• •••• ${v.slice(-4)}`;
+}
+
+/** An ID number, masked until a staff member chooses to show it. */
+function MaskedId({ value, label }: { value: string; label: string }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span className="font-mono tabular-nums">{shown ? value : maskId(value)}</span>
+      <button
+        type="button"
+        onClick={() => setShown((v) => !v)}
+        aria-label={shown ? `Hide ${label}` : `Show ${label}`}
+        aria-pressed={shown}
+        className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-paper hover:text-ink"
+      >
+        {shown ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+      </button>
+    </span>
+  );
+}
+
 function DocPreview({
   worker,
   kind,
   label,
+  sensitive = false,
 }: {
   worker: WorkerDetail;
   kind: 'PHOTO' | 'ID_FRONT' | 'ID_BACK';
   label: string;
+  /** Blurred until a staff member chooses to show it */
+  sensitive?: boolean;
 }) {
+  const [shown, setShown] = useState(!sensitive);
   const doc = worker.documents.find((d) => d.kind === kind);
   const file = useAuthedFile(
     doc
@@ -234,13 +285,34 @@ function DocPreview({
   );
   return (
     <figure className="m-0 flex flex-col gap-2">
-      <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl border border-line bg-paper">
+      <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl border border-line bg-paper">
         {!doc ? (
           <span className="text-sm text-danger">Not uploaded</span>
         ) : file.error ? (
           <span className="text-sm text-danger">Couldn&apos;t load</span>
         ) : !file.url ? (
           <Spinner label={`Loading ${label}`} />
+        ) : !shown ? (
+          <>
+            {file.type !== 'application/pdf' && (
+              /* eslint-disable-next-line @next/next/no-img-element -- authenticated blob URL */
+              <img
+                src={file.url}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                className="pointer-events-none size-full scale-110 object-contain blur-xl select-none"
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => setShown(true)}
+              className="absolute inset-0 flex cursor-pointer flex-col items-center justify-center gap-1.5 bg-ink/25 text-sm font-bold text-white hover:bg-ink/35"
+            >
+              <Eye size={24} aria-hidden="true" />
+              Show {label}
+            </button>
+          </>
         ) : file.type === 'application/pdf' ? (
           <a
             href={file.url}
@@ -262,9 +334,21 @@ function DocPreview({
           </a>
         )}
       </div>
-      <figcaption className="text-[13px] text-muted">
-        {label}
-        {doc && ` · ${formatShortDate(doc.uploadedAt)}`}
+      <figcaption className="flex items-center justify-between gap-2 text-[13px] text-muted">
+        <span>
+          {label}
+          {doc && ` · ${formatShortDate(doc.uploadedAt)}`}
+        </span>
+        {sensitive && shown && file.url && (
+          <button
+            type="button"
+            onClick={() => setShown(false)}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold text-muted hover:bg-paper hover:text-ink"
+          >
+            <EyeOff size={14} aria-hidden="true" />
+            Hide
+          </button>
+        )}
       </figcaption>
     </figure>
   );
