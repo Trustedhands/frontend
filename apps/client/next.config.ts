@@ -17,6 +17,8 @@ if (!apiOrigin && !process.env.NEXT_PUBLIC_API_URL) {
 const config: NextConfig = {
   // Workspace packages ship TypeScript source
   transpilePackages: ['@trustedhands/ui', '@trustedhands/api', '@trustedhands/session'],
+  // 85 is for the service photos on the landing page
+  images: { qualities: [75, 85] },
   async rewrites() {
     return apiOrigin ? [{ source: '/v1/:path*', destination: `${apiOrigin}/v1/:path*` }] : [];
   },
