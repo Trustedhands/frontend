@@ -13,7 +13,7 @@ import {
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { BrandLockup, BrandMark } from '@/components/brand-mark';
-import { categoryIcon } from '@/components/category-icon';
+import { ServiceCarousel } from '@/components/service-carousel';
 import { useServiceTypes } from '@/lib/queries';
 
 const STEPS = [
@@ -158,32 +158,7 @@ export function Landing() {
             title="One place for help around the home"
             lead="One-off visits or someone long-term. Tell us what you need and we'll handle the rest."
           />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {(services.data ?? []).map((s) => {
-              const Icon = categoryIcon(s.key);
-              return (
-                <Link
-                  key={s.key}
-                  href="/signup"
-                  className="group flex min-h-[112px] flex-col justify-between gap-4 rounded-2xl border border-line bg-canvas p-4 text-ink no-underline transition-colors hover:border-ink hover:text-ink"
-                >
-                  <span className="flex size-11 items-center justify-center rounded-xl bg-white text-cta">
-                    <Icon size={22} aria-hidden="true" />
-                  </span>
-                  <span className="flex flex-col gap-0.5">
-                    <span className="text-[15px] font-bold">{s.label}</span>
-                    <span className="text-[13px] text-muted">
-                      {s.feeType === 'MATCH'
-                        ? 'Long-term match'
-                        : s.feeType === 'EITHER'
-                          ? 'One-off or long-term'
-                          : 'One-off visit'}
-                    </span>
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
+          <ServiceCarousel services={services.data} />
         </Band>
 
         {/* How it works */}
