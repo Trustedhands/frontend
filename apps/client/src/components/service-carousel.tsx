@@ -33,13 +33,7 @@ const PHOTOS: Record<string, Photo> = {
   OTHER: FALLBACK,
 };
 
-export type CarouselService = { key: string; label: string; feeType: string };
-
-function feeLabel(feeType: string) {
-  if (feeType === 'MATCH') return 'Long-term match';
-  if (feeType === 'EITHER') return 'One-off or long-term';
-  return 'One-off visit';
-}
+export type CarouselService = { key: string; label: string };
 
 /** A horizontally scrolling row of service cards with photos. */
 export function ServiceCarousel({ services }: { services: CarouselService[] | undefined }) {
@@ -107,13 +101,8 @@ export function ServiceCarousel({ services }: { services: CarouselService[] | un
                       className="absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-ink/90 via-ink/45 to-transparent"
                     />
                     <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5">
-                      <span className="flex flex-col gap-1">
-                        <span className="font-display text-[22px] leading-tight font-extrabold tracking-[-0.02em]">
-                          {s.label}
-                        </span>
-                        <span className="text-[13px] font-semibold text-white/80">
-                          {feeLabel(s.feeType)}
-                        </span>
+                      <span className="font-display text-[22px] leading-tight font-extrabold tracking-[-0.02em]">
+                        {s.label}
                       </span>
                       <span
                         aria-hidden="true"
