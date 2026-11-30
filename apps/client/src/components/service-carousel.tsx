@@ -35,6 +35,11 @@ const PHOTOS: Record<string, Photo> = {
 
 export type CarouselService = { key: string; label: string };
 
+/** "House help (long-term)" → "House help": cards show the plain name. */
+function cardName(label: string) {
+  return label.replace(/\s*\([^)]*\)\s*$/, '');
+}
+
 /** A horizontally scrolling row of service cards with photos. */
 export function ServiceCarousel({ services }: { services: CarouselService[] | undefined }) {
   const track = useRef<HTMLUListElement>(null);
@@ -102,7 +107,7 @@ export function ServiceCarousel({ services }: { services: CarouselService[] | un
                     />
                     <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5">
                       <span className="font-display text-[22px] leading-tight font-extrabold tracking-[-0.02em]">
-                        {s.label}
+                        {cardName(s.label)}
                       </span>
                       <span
                         aria-hidden="true"
