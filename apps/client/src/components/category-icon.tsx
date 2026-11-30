@@ -5,14 +5,13 @@ import {
   House,
   Shirt,
   ShoppingBasket,
-  Sparkle,
-  Sparkles,
+  SprayCan,
   Wrench,
   type LucideIcon,
 } from 'lucide-react';
 
 const ICONS: Record<string, LucideIcon> = {
-  CLEANING: Sparkles,
+  CLEANING: SprayCan,
   COOKING: ChefHat,
   ERRANDS: ShoppingBasket,
   REPAIRS: Wrench,
@@ -24,5 +23,5 @@ const ICONS: Record<string, LucideIcon> = {
 
 /** Services are configured by ops, so new ones get a generic icon. */
 export function categoryIcon(key: string): LucideIcon {
-  return ICONS[key] ?? Sparkle;
+  return ICONS[key] ?? Wrench;
 }
