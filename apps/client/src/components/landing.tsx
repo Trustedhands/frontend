@@ -8,7 +8,6 @@ import {
   Headset,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   UserCheck,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -123,7 +122,6 @@ export function Landing() {
         <section className="mx-auto grid w-full max-w-[1200px] items-center gap-10 px-4 pt-10 pb-14 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-14 lg:px-8 lg:pt-16 lg:pb-20">
           <div className="flex flex-col gap-6">
             <span className="inline-flex items-center gap-2 self-start rounded-full border border-peach-line bg-peach px-3 py-1 text-[13px] font-bold text-cta-hover">
-              <Sparkles size={14} aria-hidden="true" />
               Home services in Kigali
             </span>
             <h1 className="m-0 font-display text-[40px] leading-[1.02] font-extrabold tracking-[-0.035em] sm:text-[52px] lg:text-[60px]">
