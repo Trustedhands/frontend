@@ -2028,6 +2028,13 @@ export interface components {
             genderMatch: boolean;
             /** @description Currently held or confirmed on this request */
             isAssigned: boolean;
+            /** @description Lists the request's service */
+            offersService: boolean;
+            /** @enum {string} */
+            status: "DRAFT" | "PENDING_VERIFICATION" | "VERIFIED" | "DECLINED";
+            active: boolean;
+            /** @description Verified and active, so they can be held or assigned */
+            assignable: boolean;
         };
         PriceDto: {
             /** @description Worker's share; ignored for placements (match fee only) */

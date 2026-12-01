@@ -1,9 +1,10 @@
 'use client';
 
-import { Avatar, Badge, Button, Chip, Select, Spinner, cx } from '@trustedhands/ui';
+import { Avatar, Badge, Button, buttonClass, Chip, Select, Spinner, cx } from '@trustedhands/ui';
 import type { AdminServiceRequestDetail, SuggestedWorker } from '@trustedhands/api';
 import { formatDay } from '@trustedhands/ui/format';
 import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
 import { Star } from 'lucide-react';
 import { useState } from 'react';
 import { api, unwrap } from '@/lib/api';
@@ -12,8 +13,10 @@ import { LANGUAGE_LABELS } from '@/lib/labels';
 type Sort = 'best' | 'rating' | 'distance';
 
 /**
- * "Suggested workers": ranked by the matching priority in Settings, with the
- * design's filter chips applied on top. `selectedId` is the worker being held.
+ * "Suggested workers": ranked by the matching priority in Settings. The filter
+ * chips split the list rather than hide anyone: workers who don't fit are
+ * listed under "Other workers" with the reasons. `selectedId` is the worker
+ * being held.
  */
 export function SuggestedWorkers({
   request,
@@ -55,13 +58,28 @@ export function SuggestedWorkers({
       ),
   });
 
-  const shown = (suggestions.data ?? []).filter(
-    (w) =>
-      w.isAssigned ||
-      ((!filters.available || w.available) &&
-        (!filters.gender || w.genderMatch) &&
-        (!filters.language || w.languageMatch) &&
-        (!filters.near || (w.distanceKm !== null && w.distanceKm <= 5))),
+  const fits = (w: SuggestedWorker) =>
+    w.isAssigned ||
+    (assignable(w) &&
+      offersService(w) &&
+      (!filters.available || w.available) &&
+      (!filters.gender || w.genderMatch) &&
+      (!filters.language || w.languageMatch) &&
+      (!filters.near || (w.distanceKm !== null && w.distanceKm <= 5)));
+  const all = suggestions.data ?? [];
+  const shown = all.filter(fits);
+  const others = all.filter((w) => !fits(w));
+  const row = (w: SuggestedWorker) => (
+    <WorkerRow
+      key={w.id}
+      worker={w}
+      request={request}
+      selected={w.id === selectedId}
+      actionLabel={actionLabel}
+      serviceLabel={serviceLabel}
+      disabled={disabled}
+      onToggle={() => onSelect(w.id === selectedId ? null : w.id)}
+    />
   );
   const when =
     request.kind === 'PLACEMENT'
@@ -122,33 +140,52 @@ export function SuggestedWorkers({
 
       {suggestions.isPending ? (
         <Spinner />
-      ) : shown.length === 0 ? (
+      ) : all.length === 0 ? (
         <p className="m-0 rounded-2xl border border-dashed border-field bg-white p-6 text-center text-sm text-muted">
-          {suggestions.data?.length
-            ? 'No one matches these filters. Turn some off to see more workers.'
-            : `No verified, active workers offer ${request.categoryLabel.toLowerCase()} yet.`}
+          No workers on the platform yet.
         </p>
       ) : (
-        <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-          {shown.map((w) => (
-            <WorkerRow
-              key={w.id}
-              worker={w}
-              selected={w.id === selectedId}
-              actionLabel={actionLabel}
-              serviceLabel={serviceLabel}
-              disabled={disabled}
-              onToggle={() => onSelect(w.id === selectedId ? null : w.id)}
-            />
-          ))}
-        </ul>
+        <>
+          {shown.length === 0 ? (
+            <p className="m-0 rounded-2xl border border-dashed border-field bg-white p-5 text-center text-sm text-muted">
+              No one fits every filter on this request. Everyone else is listed below.
+            </p>
+          ) : (
+            <ul className="m-0 flex list-none flex-col gap-2.5 p-0">{shown.map(row)}</ul>
+          )}
+          {others.length > 0 && (
+            <div className="flex flex-col gap-2.5">
+              <div className="mt-2 flex flex-col gap-0.5">
+                <h3 className="m-0 text-base font-bold">Other workers</h3>
+                <p className="m-0 text-[13px] text-muted">
+                  They don&apos;t fit every filter on this request, but verified, active workers can
+                  still be picked.
+                </p>
+              </div>
+              <ul className="m-0 flex list-none flex-col gap-2.5 p-0">{others.map(row)}</ul>
+            </div>
+          )}
+        </>
       )}
     </section>
   );
 }
 
+// An API from before these flags existed only sent assignable workers who
+// offer the service, so a missing flag counts as true
+const assignable = (w: SuggestedWorker) => w.assignable !== false;
+const offersService = (w: SuggestedWorker) => w.offersService !== false;
+
+const STATUS_LABEL: Record<SuggestedWorker['status'], string> = {
+  DRAFT: 'Profile not finished',
+  PENDING_VERIFICATION: 'Awaiting verification',
+  VERIFIED: 'Verified',
+  DECLINED: 'Declined',
+};
+
 function WorkerRow({
   worker: w,
+  request,
   selected,
   actionLabel,
   serviceLabel,
@@ -156,6 +193,7 @@ function WorkerRow({
   onToggle,
 }: {
   worker: SuggestedWorker;
+  request: AdminServiceRequestDetail;
   selected: boolean;
   actionLabel: string;
   serviceLabel: (key: string) => string;
@@ -202,9 +240,25 @@ function WorkerRow({
           <Badge tone="info" className="rounded-lg">
             {w.languages.map((l) => LANGUAGE_LABELS[l]).join(' · ') || 'No languages set'}
           </Badge>
+          {!offersService(w) && (
+            <Badge tone="neutral" className="rounded-lg">
+              Doesn&apos;t offer {request.categoryLabel.toLowerCase()}
+            </Badge>
+          )}
           {!w.genderMatch && (
             <Badge tone="neutral" className="rounded-lg">
               Not the preferred gender
+            </Badge>
+          )}
+          {!w.languageMatch && (
+            <Badge tone="neutral" className="rounded-lg">
+              Doesn&apos;t speak{' '}
+              {request.preferredLanguages.map((l) => LANGUAGE_LABELS[l]).join(' or ')}
+            </Badge>
+          )}
+          {!assignable(w) && (
+            <Badge tone="warn" className="rounded-lg">
+              {w.status === 'VERIFIED' ? 'Inactive' : STATUS_LABEL[w.status]}
             </Badge>
           )}
         </div>
@@ -219,10 +273,18 @@ function WorkerRow({
         >
           Unassign
         </Button>
-      ) : (
+      ) : assignable(w) ? (
         <Button variant="outline" size="sm" disabled={disabled} onClick={onToggle}>
           {actionLabel}
         </Button>
+      ) : (
+        <Link
+          href={`/workers/${w.id}`}
+          className={buttonClass('outline', 'sm', 'text-muted')}
+          title="Only verified, active workers can be assigned"
+        >
+          {w.status === 'VERIFIED' ? 'Re-activate first' : 'Verify first'}
+        </Link>
       )}
     </li>
   );
