@@ -18,6 +18,7 @@ import { ErrorNote, PageHeader, Panel, PanelTitle, Table, Td, Th } from '@/compo
 import { api, unwrap } from '@/lib/api';
 import { useAuthedFile } from '@/lib/files';
 import { LANGUAGE_LABELS, WORKER_STATUS } from '@/lib/labels';
+import { maskId } from '@/lib/mask';
 import { useCan } from '@/lib/staff';
 
 type CheckKey = 'fullName' | 'dateOfBirth' | 'idNumber' | 'photo' | 'reference';
@@ -237,12 +238,6 @@ function Facts({ rows }: { rows: Array<[string, ReactNode]> }) {
       ))}
     </dl>
   );
-}
-
-/** Keeps the last four characters: "1199780012345678" → "•••• •••• 5678". */
-function maskId(value: string): string {
-  const v = value.replace(/\s/g, '');
-  return v.length <= 4 ? '••••' : `•••• •••• ${v.slice(-4)}`;
 }
 
 /** An ID number, masked until a staff member chooses to show it. */
