@@ -14,12 +14,13 @@ import {
 import { countryOptions, KIGALI_DISTRICTS, KIGALI_SECTORS } from '@trustedhands/ui/kigali';
 import type { Gender, Language, WorkerDetail } from '@trustedhands/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Camera, CircleCheck, MapPin, Upload } from 'lucide-react';
+import { Camera, CircleCheck, Eye, EyeOff, MapPin, Upload } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, unwrap } from '@/lib/api';
 import { uploadWorkerDocument } from '@/lib/files';
 import { LANGUAGE_OPTIONS } from '@/lib/labels';
+import { maskId } from '@/lib/mask';
 import { useStaff } from '@/lib/staff';
 
 const PROVINCES = ['Kigali City', 'Northern', 'Southern', 'Eastern', 'Western'];
@@ -507,13 +508,11 @@ export function WorkerForm({ worker }: { worker?: WorkerDetail }) {
                 <option value="DRIVING_LICENCE">Driving licence</option>
               </Select>
             </Field>
-            <Field label="ID number" small className="gap-1.5 font-semibold text-ink">
-              <Input
-                value={f.idNumber}
-                onChange={(e) => set('idNumber', e.target.value)}
-                className="h-11 rounded-[10px] text-sm"
-              />
-            </Field>
+            <MaskedIdInput
+              label="ID number"
+              value={f.idNumber}
+              onChange={(v) => set('idNumber', v)}
+            />
           </Grid>
           <Grid>
             <DocPicker
@@ -560,7 +559,7 @@ export function WorkerForm({ worker }: { worker?: WorkerDetail }) {
               onChange={(v) => set('nextOfKinAddress', v)}
               placeholder="District, sector"
             />
-            <TextInput
+            <MaskedIdInput
               label="ID number"
               value={f.nextOfKinIdNumber}
               onChange={(v) => set('nextOfKinIdNumber', v)}
@@ -683,6 +682,56 @@ function TextInput({
         placeholder={placeholder}
         className="h-11 rounded-[10px] text-sm"
       />
+    </Field>
+  );
+}
+
+/**
+ * An ID number field that shows only the last four characters until staff
+ * choose to show it. A field that starts empty is shown, so a new ID can be
+ * typed straight in.
+ */
+function MaskedIdInput({
+  label,
+  value,
+  onChange,
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+}) {
+  const [shown, setShown] = useState(() => !value);
+  const masked = !shown && value !== '';
+  return (
+    <Field label={label} small className="gap-1.5 font-semibold text-ink">
+      <span className="relative block">
+        <Input
+          value={masked ? maskId(value) : value}
+          readOnly={masked}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          autoComplete="off"
+          className={cx('h-11 rounded-[10px] pr-11 text-sm', masked && 'font-mono text-muted')}
+        />
+        {value !== '' && (
+          <button
+            type="button"
+            onClick={(e) => {
+              const field = e.currentTarget.previousElementSibling;
+              setShown(!shown);
+              if (!shown && field instanceof HTMLInputElement)
+                requestAnimationFrame(() => field.focus());
+            }}
+            aria-label={shown ? `Hide ${label}` : `Show ${label}`}
+            aria-pressed={shown}
+            className="absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted hover:bg-paper hover:text-ink"
+          >
+            {shown ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+          </button>
+        )}
+      </span>
     </Field>
   );
 }
